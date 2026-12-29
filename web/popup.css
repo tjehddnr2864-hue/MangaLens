@@ -1,0 +1,38 @@
+:root { color-scheme: light dark; font: 13px/1.45 -apple-system, sans-serif; --line: color-mix(in srgb, currentColor 18%, transparent); }
+* { box-sizing: border-box; }
+body { width: 340px; margin: 0; padding: 14px 16px; }
+@media (max-width: 500px) and (pointer: coarse) {
+  :root { font-size: 16px; }
+  body { width: auto; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); }
+  summary, .check { min-height: 32px; align-items: center; }
+  button, select, input:not([type="checkbox"]) { min-height: 40px; }
+  input, select, textarea { font-size: 16px !important; } /* 더 작으면 iPhone이 화면을 확대한다. */
+}
+[hidden] { display: none !important; }
+section, details { padding: 10px 0; border-bottom: 1px solid var(--line); }
+section:first-of-type { padding-top: 0; }
+details:last-of-type { border-bottom: 0; padding-bottom: 0; }
+summary { cursor: default; font-weight: 600; }
+label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
+label.check { justify-content: flex-start; gap: 6px; }
+select, input:not([type="checkbox"]) { font: inherit; width: 190px; flex: none; }
+button { font: inherit; padding: 5px 12px; }
+.primary { width: 100%; padding: 8px; font-weight: 600; }
+.row { display: flex; gap: 8px; margin: 8px 0; }
+.row button { flex: 1; }
+p { margin: 6px 0; overflow-wrap: anywhere; }
+p:empty { display: none; }
+input[type="search"] { width: 100%; }
+label:has(> input[type="number"]) input { width: 100px; }
+textarea { font: inherit; width: 100%; resize: vertical; }
+.balance { display: flex; align-items: center; gap: 8px; }
+.balance button:last-child { margin-left: auto; }
+.balance strong + button:last-child { margin-left: 0; }
+.balance strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.hint { opacity: .7; font-size: 12px; }
+textarea#customCode { font: 11px/1.4 ui-monospace, monospace; }
+.connected { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.connected span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+form { display: flex; align-items: center; gap: 6px; }
+form label { flex: 1; }
+form input:not([type="checkbox"]) { width: 100%; flex: 1; min-width: 60px; }

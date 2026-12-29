@@ -1,0 +1,10 @@
+build/
+.DS_Store
+xcuserdata/
+baze_probe_result.json
+vendor/
+.build/
+out/
+samples/real/
+vision_bench_result.json
+translate_bench_result.json

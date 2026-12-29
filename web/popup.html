@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MangaLens</title>
+<link rel="stylesheet" href="popup.css">
+
+<section>
+  <button id="start" class="primary">이 페이지 번역</button>
+  <p id="status" role="status"></p>
+  <div class="row" id="tools" hidden>
+    <button id="show" aria-pressed="false">원문 보기</button>
+    <button id="again">다시 번역</button>
+  </div>
+  <label class="check"><input type="checkbox" id="auto"> 이 사이트에서는 자동으로 번역</label>
+</section>
+
+<section>
+  <label>원문 언어
+    <select data-setting="language">
+      <option value="ja">일본어 고정 (권장)</option>
+      <option value="auto">자동 인식</option>
+    </select>
+  </label>
+  <p class="hint" data-for="language=auto">중국어, 영어 등도 읽습니다. 일본 만화는 고정이 조금 더 정확합니다.</p>
+  <label>번역 연결
+    <select data-setting="translationProvider"></select>
+  </label>
+  <label>번역 모델 <select data-setting="translationModel" id="translationModel"></select></label>
+  <p class="hint" id="translationNote"></p>
+  <p class="hint" id="usedModel" role="status"></p>
+  <label>2차 번역 연결
+    <select data-setting="fallbackProvider"></select>
+  </label>
+  <label>거절하면 <select data-setting="fallbackModel" id="fallbackModel"></select></label>
+  <p class="hint" id="fallbackNote"></p>
+  <p class="hint" id="fallbackHint"></p>
+</section>
+
+<details>
+  <summary>글자 읽기</summary>
+  <label>방식
+    <select data-setting="reader">
+      <option value="hybrid">Apple OCR + 불확실한 글자만 클라우드 (권장)</option>
+      <option value="cloud">모든 글자를 클라우드로</option>
+      <option value="device">Apple OCR만</option>
+    </select>
+  </label>
+  <p class="hint" data-for="reader=device">이미지는 기기 밖으로 나가지 않습니다. 말풍선 밖 글자는 효과음까지 번역되거나 틀릴 수 있습니다.</p>
+  <div data-unless="reader=device">
+    <label>Vision 연결
+      <select data-setting="provider"></select>
+    </label>
+    <label>Vision 모델 <select data-setting="visionModel" id="visionModel"></select></label>
+    <p class="hint" id="visionNote"></p>
+    <label>추론 정도
+      <select data-setting="level">
+        <option value="fast">빠름 (권장)</option>
+        <option value="balanced">균형</option>
+        <option value="precise">정밀</option>
+      </select>
+    </label>
+    <label>보낼 이미지
+      <select data-setting="area">
+        <option value="regions">글자 부분만 (권장)</option>
+        <option value="page">쪽 전체</option>
+      </select>
+    </label>
+    <label>해상도
+      <select id="resize">
+        <option value="original">원본</option>
+        <option value="75%">75%</option>
+        <option value="50%">50%</option>
+        <option value="2048px">긴 변 2048px</option>
+        <option value="1536px">긴 변 1536px</option>
+        <option value="1024px">긴 변 1024px</option>
+        <option value="custom">직접 입력</option>
+      </select>
+    </label>
+    <label id="customRow" hidden>값 <input id="custom" placeholder="60% 또는 1800px" autocomplete="off"></label>
+  </div>
+</details>
+
+<details>
+  <summary>용어집</summary>
+  <label>작품 <select id="work"></select></label>
+  <div id="workEditor" hidden>
+    <label>작품 이름 <input id="workName" autocomplete="off" maxlength="60"></label>
+    <textarea id="workText" rows="6" aria-label="용어집 내용" placeholder="田中 = 다나카&#10;佐藤 = 사토&#10;다나카는 무뚝뚝한 반말을 씁니다."></textarea>
+    <div class="row"><button id="workSave">저장</button><button id="workDelete">삭제</button></div>
+  </div>
+  <p class="hint" id="workPlace"></p>
+  <p id="workStatus" role="status"></p>
+</details>
+
+<details>
+  <summary>비용</summary>
+  <p id="spent"></p>
+  <p class="hint" id="lastCost"></p>
+  <label>하루 상한 ($) <input type="number" min="0" step="0.1" inputmode="decimal" placeholder="없음" data-limit="dailyUsd"></label>
+  <p class="hint">토큰 수로 계산한 값이라 실제 청구액과 다를 수 있습니다. 연결한 업체는 모델 목록에 요금이 있을 때만 셉니다. 상한은 이 기기에서 쓴 만큼만 세며, 처리 중이던 쪽 때문에 조금 넘을 수 있습니다.</p>
+  <div class="balance"><span id="cached"></span> <button id="clearCache">지우기</button></div>
+  <p class="hint">저장한 쪽은 다시 열어도 API를 부르지 않습니다. 이미지는 저장하지 않습니다.</p>
+</details>
+
+<details>
+  <summary>성능</summary>
+  <label>경량 모드
+    <select data-setting="light">
+      <option value="auto">자동</option>
+      <option value="on">켜기</option>
+      <option value="off">끄기</option>
+    </select>
+  </label>
+  <p class="hint" id="pace"></p>
+  <p class="hint" id="measure"></p>
+  <button id="diagnose">진단 기록 복사</button>
+  <p class="hint" id="diagnosed" role="status">번역이 안 될 때 원인을 찾는 기록입니다. 대사, 주소, API 키는 들어 있지 않습니다.</p>
+</details>
+
+<details id="customs">
+  <summary>API 연결</summary>
+  <div id="customList"></div>
+  <p class="hint">업체가 안내하는 cURL, Python, JavaScript 요청 코드를 그대로 붙여 넣으세요. Baze API, OpenRouter, Google AI Studio 등 모든 업체를 같은 방식으로 연결합니다. 코드는 실행하거나 저장하지 않고 주소와 형식만 읽습니다.</p>
+  <textarea id="customCode" rows="6" aria-label="요청 코드" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="curl https://api.업체.com/v1/chat/completions …"></textarea>
+  <p id="customRead" class="hint" role="status"></p>
+  <label>API 키 <input id="customKey" type="password" autocomplete="off" spellcheck="false" placeholder="키 붙여넣기"></label>
+  <button id="customAdd" class="primary" disabled>연결하고 모델 불러오기</button>
+  <p id="keyNeeded"></p>
+  <p id="customStatus" role="status"></p>
+  <p class="hint">키는 이 기기의 Keychain에만 저장됩니다. 대사와 이미지는 위에서 고른 연결로만 전송됩니다. 번역이 거절되거나 실패한 대사는 ‘2차 번역 연결’로도 전송됩니다.</p>
+</details>
+<script type="module" src="popup.js"></script>
+</html>
