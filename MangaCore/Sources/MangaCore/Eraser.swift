@@ -82,11 +82,27 @@ public final class Eraser {
             for (x, y) in blob.pixels { solid.insert(x, y) }
             if blob.fraction(in: reach) > 0.5 { for (x, y) in blob.pixels { mask.insert(x, y) } }
         }
+
+        // 반투명 말풍선 안에 스크린톤이나 배경 선이 비쳐 flood-fill이 끊긴 경우, 글자 상자 안의 진한 잉크를 추가로 지운다.
+        if mode >= 140 {
+            let search = text.expanded(by: 6, width, height)
+            let tight = text.expanded(by: 2, width, height)
+            let missed = components(in: search) { x, y in
+                !mask[x, y] && Int(self.luma[y * self.width + x]) < 95
+            }
+            for blob in missed where !blob.touchesEdge && blob.fraction(in: tight) > 0.65 {
+                for (x, y) in blob.pixels {
+                    mask.insert(x, y)
+                    solid.insert(x, y)
+                }
+            }
+        }
         guard !mask.isEmpty else { return nil }
 
         let color = medianColor { add in text.each { x, y in if inside[x, y] { add(x, y) } } }
         // 번진 가장자리까지 지우되 외곽선 쪽으로는 넓히지 않는다.
-        let grown = mask.dilated(by: 2) { x, y in solid[x, y] }
+        let safeText = text.expanded(by: 2, width, height)
+        let grown = mask.dilated(by: 2) { x, y in solid[x, y] || safeText.contains(x, y) }
         let patch = makePatch(grown) { _, _ in color }
         return Erasure(method: .bubble, patch: patch.image, patchBox: patch.box, spans: spans(solid, text, others),
                        background: mode, glyph: glyph)

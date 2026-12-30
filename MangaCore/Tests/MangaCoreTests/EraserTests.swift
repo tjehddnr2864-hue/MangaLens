@@ -70,3 +70,20 @@ private func shade(_ image: CGImage, _ erasure: Erasure, at points: [(Int, Int)]
     #expect(row.allSatisfy { $0 > 40 && $0 < 200 }) // 검은 글자도 흰 테두리도 남지 않는다.
     #expect(row.contains { $0 < 100 } && row.contains { $0 > 130 }) // 무늬는 이어진다.
 }
+
+@Test func semiTransparentBubbleWithLineStillErasesGlyphs() throws {
+    let image = try scene(bubble: true) { context in
+        // 반투명 말풍선을 가로지르는 배경선(회색)
+        context.setStrokeColor(CGColor(gray: 0.65, alpha: 1))
+        context.setLineWidth(6)
+        context.move(to: CGPoint(x: 110, y: 120))
+        context.addLine(to: CGPoint(x: 290, y: 280))
+        context.strokePath()
+        // 그 위에 검은 글자
+        glyphs(context, 0)
+    }
+    let result = try Eraser(image).erase(region(.textBubble, bubble: Box(0.24, 0.14, 0.76, 0.86)), others: [])
+    #expect(result.method == .bubble)
+    let values = try shade(image, result, at: [(200, 163), (200, 203), (200, 243)])
+    #expect(values.allSatisfy { $0 > 220 }) // 배경선과 겹친 글자도 모두 지워진다.
+}

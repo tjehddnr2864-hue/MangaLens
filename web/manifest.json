@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MangaLens",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "만화의 대사를 원래 자리에 한국어로 보여 줍니다.",
   "icons": { "48": "icons/48.png", "96": "icons/96.png", "128": "icons/128.png", "256": "icons/256.png", "512": "icons/512.png" },
   "permissions": ["nativeMessaging", "storage", "scripting", "activeTab"],

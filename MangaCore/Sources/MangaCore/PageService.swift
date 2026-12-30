@@ -3,7 +3,8 @@ import CoreText
 import Foundation
 import VisionKit
 
-/// 확장의 요청(JSON)을 받아 쪽을 읽거나 지운다. 모델은 처음 한 번만 연다.
+/// 확장의 요청(JSON)을 받아 쪽을 읽거나 지운다.
+/// 경량 모드(light == true)에서는 코어 1개만 쓰고, 일반 모드(light == false)에서는 독립 코어 2개로 병렬 처리한다.
 public enum PageService {
     nonisolated(unsafe) public static var modelPath = Bundle.main.path(forResource: "detector-v4-s_int8", ofType: "onnx")
     /// 메모리가 적은 기기인지. 첫 요청 전에만 바꿀 수 있다.
@@ -12,17 +13,36 @@ public enum PageService {
     #else
     nonisolated(unsafe) public static var smallDevice = ProcessInfo.processInfo.physicalMemory <= 8 << 30
     #endif
-    private static let reader = Result { () throws -> PageReader in
+
+    private static let poolLock = NSLock()
+    nonisolated(unsafe) private static var readers: [Int: PageReader] = [:]
+
+    /// light == true면 0번 코어 1개만 사용, light == false면 key 해시로 0/1번 코어를 나눠 2코어 병렬 처리한다.
+    /// 같은 쪽의 read와 erase는 같은 key를 받으므로 항상 같은 코어의 검출 캐시를 공유한다.
+    private static func reader(forKey key: Int, light: Bool) throws -> PageReader {
+        let slot = light ? 0 : abs(key) % 2
+        if let existing = poolLock.withLock({ readers[slot] }) {
+            return existing
+        }
         guard let modelPath else { throw MangaError("검출 모델 파일이 없습니다.") }
-        return PageReader(detector: try TextDetector(modelPath: modelPath, threads: smallDevice ? 2 : 4, lowMemory: smallDevice))
+        let cpu = ProcessInfo.processInfo.activeProcessorCount
+        let threads = light ? (smallDevice ? 2 : 4) : max(2, min(4, cpu / 2))
+        let created = PageReader(detector: try TextDetector(modelPath: modelPath, threads: threads, lowMemory: smallDevice && light))
+        return poolLock.withLock {
+            if let existing = readers[slot] { return existing }
+            readers[slot] = created
+            return created
+        }
     }
 
     /// image(base64), light(메모리를 덜 쓰는 처리), language("ja"|"auto"), sheet("none"|"needed"|"all"), wholePage, resize("original"|"75%"|"1536px")
     public static func read(_ message: [String: Any]) async throws -> [String: Any] {
         defer { giveBack() }
+        let light = isLight(message)
+        let k = key(message)
         let image = try autoreleasepool { try image(message) }
         let language = SourceLanguage(rawValue: message["language"] as? String ?? "") ?? .japanese
-        let page = try await reader.get().read(image, keepWeak: true, language: language, light: isLight(message), key: key(message))
+        let page = try await reader(forKey: k, light: light).read(image, keepWeak: true, language: language, light: light, key: k)
         var reply = try json(page)
         let mode = message["sheet"] as? String ?? "needed"
         let chosen = mode == "none" ? [] : page.regions.filter { mode == "all" || $0.needsVision }
@@ -44,17 +64,19 @@ public enum PageService {
         context.textPosition = CGPoint(x: 30, y: 140)
         CTLineDraw(CTLineCreateWithAttributedString(text), context)
         guard let image = context.makeImage() else { return }
-        async let page = reader.get().read(image)
+        async let page = reader(forKey: 0, light: smallDevice).read(image)
         async let lines = AppleOCR.analyze(image, with: ImageAnalyzer())
         _ = try await (page, lines)
     }
 
     public static func erase(_ message: [String: Any]) throws -> [String: Any] {
         defer { giveBack() }
+        let light = isLight(message)
+        let k = key(message)
         return try autoreleasepool {
             let image = try image(message)
             return ["width": image.width, "height": image.height,
-                    "regions": try reader.get().erase(image, light: isLight(message), key: key(message)).map(json)]
+                    "regions": try reader(forKey: k, light: light).erase(image, light: light, key: k).map(json)]
         }
     }
 
