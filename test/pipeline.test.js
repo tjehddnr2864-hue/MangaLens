@@ -36,6 +36,7 @@ function setup({ regions = [region(1), region(2, { needsVision: true }), region(
     return new Response(ask.map((n) => `data: ${JSON.stringify({ choices: [{ delta: { content: `{"n":${n},"ko":"번역${n}"}\n` } }] })}\n\n`).join("") + "data: [DONE]\n\n");
   };
   const mergedSettings = normalize({
+    reader: "hybrid",
     provider: v.id, visionModel: "gemini-helium",
     translationProvider: t.id, translationModel: "gpt-6-luna",
     fallbackProvider: fb.id, fallbackModel: "grok-4-1-fast",

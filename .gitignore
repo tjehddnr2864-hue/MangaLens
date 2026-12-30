@@ -8,3 +8,4 @@ out/
 samples/real/
 vision_bench_result.json
 translate_bench_result.json
+.swiftpm/

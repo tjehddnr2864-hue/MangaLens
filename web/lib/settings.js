@@ -3,7 +3,7 @@ import { LEVELS, PROVIDERS, fits, recommended, useCustoms } from "./models.js";
 
 export const DEFAULTS = {
   language: "ja", // "ja": 일본어 고정, "auto": 자동 인식
-  reader: "hybrid", // "hybrid": Apple OCR + 불확실한 글자만 클라우드, "cloud": 모두 클라우드, "device": Apple OCR만
+  reader: "device", // "device": Apple OCR만 (권장), "hybrid": Apple OCR + 불확실한 글자만 클라우드, "cloud": 모두 클라우드
   provider: "", // 클라우드 Vision 연결
   visionModel: "",
   level: "fast",

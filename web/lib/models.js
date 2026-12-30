@@ -94,6 +94,56 @@ export function costOf(model, usage) {
 }
 
 const NOT_CHAT = /image|audio|tts|embed|live|robotics|computer-use|transcri|realtime|veo|imagen|lyria|aqa/i;
+const UNCENSORED_DEEPSEEK = /(uncensored|abliterated|unaligned|dealign|무검열)/i;
+const RECOMMENDED_RULES = [
+  (t) => /deepseek/i.test(t) && /flash/i.test(t) && !UNCENSORED_DEEPSEEK.test(t), // 0: DeepSeek Flash
+  (t) => /deepseek/i.test(t) && /flash/i.test(t) && UNCENSORED_DEEPSEEK.test(t),  // 1: DeepSeek Flash Uncensored
+  (t) => /gpt[-_.\s]*6(?:[._-]\d+)?[-_.\s]*luna/i.test(t),                       // 2: GPT 6-Luna
+  (t) => /claude[-_.\s]*(?:haiku[-_.\s]*5[._-]?5|5[._-]?5[-_.\s]*haiku)/i.test(t), // 3: Claude Haiku 5.5
+  (t) => /grok[-_.\s]*4[._-]?1[-_.\s]*fast/i.test(t),                            // 4: Grok 4.1-fast
+  (t) => /gemini[-_.\s]*3(?:[._-]\d+)?[-_.\s]*flash/i.test(t),                   // 5: Gemini 3 Flash 라인업
+  (t) => /gemma[-_.\s]*4(?:\b|[-_.\s])/i.test(t),                                // 6: Gemma 4
+];
+
+export function isUncensoredDeepSeek(model) {
+  const text = `${model?.id ?? ""} ${model?.name ?? ""}`;
+  return /deepseek/i.test(text) && UNCENSORED_DEEPSEEK.test(text);
+}
+
+/** 추천 번역 모델 라인업 순위(0~6). 해당하지 않으면 -1. */
+export function recommendedRank(model) {
+  const text = `${model?.id ?? ""} ${model?.name ?? ""}`;
+  return RECOMMENDED_RULES.findIndex((rule) => rule(text));
+}
+
+/** 비공식 API의 여러 DeepSeek 무검열 버전이나 동명 모델을 구분할 수 있는 표시 이름을 만든다. */
+export function formatModelLabel(model, catalog = []) {
+  const id = String(model?.id ?? ""), name = String(model?.name ?? id) || id;
+  if (name.toLowerCase() === id.toLowerCase()) return name;
+  const dupCount = catalog.filter((m) => String(m?.name ?? m?.id ?? "").toLowerCase() === name.toLowerCase()).length;
+  const needsDisambig = isUncensoredDeepSeek(model) || dupCount > 1;
+  if (!needsDisambig) return name;
+  const makeBase = (m) => {
+    const mid = String(m?.id ?? ""), mname = String(m?.name ?? mid) || mid;
+    if (mname.toLowerCase() === mid.toLowerCase()) return mname;
+    const mp = mid.includes("/") ? mid.slice(0, mid.indexOf("/")) : "";
+    if (!mp) return mname;
+    if (isUncensoredDeepSeek(m) || !mname.toLowerCase().includes(mp.toLowerCase())) return `[${mp}] ${mname}`;
+    return mname;
+  };
+  let label = makeBase(model);
+  // 같은 prefix + name이 둘 이상이면 전체 ID를 덧붙여 완전히 구분한다.
+  const sameLabel = catalog.filter((m) => makeBase(m).toLowerCase() === label.toLowerCase()).length;
+  if (sameLabel > 1) label = `${label} (${id})`;
+  return label;
+}
+
+/** 카탈로그에서 추천 번역 모델 라인업만 추려 우선순위 순으로 돌려준다. */
+export function pickRecommendedModels(catalog = []) {
+  return catalog
+    .filter((m) => recommendedRank(m) >= 0)
+    .sort((a, b) => recommendedRank(a) - recommendedRank(b) || formatModelLabel(a, catalog).localeCompare(formatModelLabel(b, catalog)));
+}
 
 /** 업체마다 조금씩 다른 목록을 [{id, name, group, vision, efforts, price}]로 맞춘다. vision이 null이면 알 수 없다. */
 export function readCatalog(_provider, data) {

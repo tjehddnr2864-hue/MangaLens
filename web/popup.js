@@ -1,6 +1,6 @@
 import { CodeError, parseCode } from "./lib/custom.js";
 import { parseGlossary, placeOf, workFor } from "./lib/glossary.js";
-import { PROVIDERS, findModel, priceOf, recommended } from "./lib/models.js";
+import { PROVIDERS, findModel, formatModelLabel, pickRecommendedModels, priceOf, recommended } from "./lib/models.js";
 import { normalize, readSettings, validResize } from "./lib/settings.js";
 
 const $ = (id) => document.getElementById(id);
@@ -52,21 +52,32 @@ function fillModels([id, providerName, use]) {
     return;
   }
   $(id).disabled = false;
+  const catalog = catalogs[provider] ?? [];
   const best = recommended(provider, use);
-  const rest = (catalogs[provider] ?? []).filter((m) => !best.some((b) => b.id === m.id) && !(use === "vision" && m.vision === false));
+  const featured = use === "vision" ? [] : pickRecommendedModels(catalog);
+  const featuredIds = new Set(featured.map((m) => m.id));
+  const codeOnly = best.filter((b) => !featuredIds.has(b.id));
+  const topIds = new Set([...featuredIds, ...codeOnly.map((b) => b.id)]);
+  const rest = catalog.filter((m) => !topIds.has(m.id) && !(use === "vision" && m.vision === false));
   // 띄어 쓴 낱말이 모두 들어 있으면 찾은 것으로 본다. "deepseek flash"로 deepseek-v4.1-flash를 찾는다.
-  const words = filters[id].value.trim().toLowerCase().split(/\s+/).filter(Boolean), hit = (m) => words.every((word) => `${m.name} ${m.id}`.toLowerCase().includes(word));
+  const words = filters[id].value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (m) => words.every((word) => `${formatModelLabel(m, catalog)} ${m.name} ${m.id}`.toLowerCase().includes(word));
+  const shownFeatured = featured.filter((m) => m.id === chosen || !words.length || hit(m));
   const found = rest.filter((m) => m.id === chosen || hit(m));
-  counts[id] = words.length ? `모델 ${rest.filter(hit).length}개를 찾았습니다. 위의 모델 칸을 눌러 골라야 바뀝니다.` : "";
-  const groups = [group("연결할 때 코드에 있던 모델", best.map((m) => new Option(m.name, m.id)))];
+  const matchCount = [...featured, ...rest].filter(hit).length;
+  counts[id] = words.length ? `모델 ${matchCount}개를 찾았습니다. 위의 모델 칸을 눌러 골라야 바뀝니다.` : "";
+  const optionOf = (m) => new Option(formatModelLabel(m, catalog), m.id);
+  const groups = [];
+  if (shownFeatured.length) groups.push(group("추천 모델", shownFeatured.map(optionOf)));
+  if (codeOnly.length) groups.push(group("연결할 때 코드에 있던 모델", codeOnly.map(optionOf)));
   if (use === "fallback") groups.push(group("모델을 고르지 않기", [new Option("원문 그대로 두기", "none")]));
-  for (const name of new Set(found.map((m) => m.group))) groups.push(group(`전체 모델: ${name}`, found.filter((m) => m.group === name).map((m) => new Option(m.name, m.id))));
+  for (const name of new Set(found.map((m) => m.group))) groups.push(group(`전체 모델: ${name}`, found.filter((m) => m.group === name).map(optionOf)));
   if (!groups.some((g) => [...g.children].some((o) => o.value === chosen))) groups.push(new Option(chosen, chosen));
   const next = groups.map((g) => g.outerHTML).join("");
   if (drawn[id] !== next) $(id).replaceChildren(...groups);
   drawn[id] = next;
   $(id).value = chosen;
-  filters[id].hidden = rest.length < 30;
+  filters[id].hidden = catalog.length < 30;
 }
 function modelNote([id, providerName, use]) {
   const provider = settings[providerName], chosen = settings[id];

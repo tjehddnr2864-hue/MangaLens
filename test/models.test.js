@@ -4,7 +4,7 @@ import { afterEach, test } from "node:test";
 import { cacheKeys } from "../web/lib/cache.js";
 import { parseCode } from "../web/lib/custom.js";
 import { parseGlossary, placeOf, workFor } from "../web/lib/glossary.js";
-import { costOf, findModel, readCatalog, translationOrder, useCustoms } from "../web/lib/models.js";
+import { costOf, findModel, formatModelLabel, pickRecommendedModels, readCatalog, translationOrder, useCustoms } from "../web/lib/models.js";
 import { buildRequest, buildTextRequest } from "../web/lib/request.js";
 import { DEFAULTS, normalize } from "../web/lib/settings.js";
 import { createSpend } from "../web/lib/spend.js";
@@ -76,7 +76,7 @@ test("하루 상한($)에 닿으면 부르지 않고, 날이 바뀌면 다시 �
 });
 
 test("번역 모델이나 용어집을 바꾸면 번역만, Vision을 바꾸면 둘 다 새로 한다", async () => {
-  const key = (settings, glossary) => cacheKeys("aW1n", { ...DEFAULTS, ...settings }, glossary);
+  const key = (settings, glossary) => cacheKeys("aW1n", { ...DEFAULTS, reader: "hybrid", ...settings }, glossary);
   const base = await key(), model = await key({ translationModel: "gpt-6-sol" }), book = await key({}, "田中 = 다나카"), vision = await key({ level: "precise" });
   assert.deepEqual([model.vision, book.vision], [base.vision, base.vision]);
   assert.equal(new Set([base.lines, model.lines, book.lines, vision.lines]).size, 4);
@@ -88,4 +88,33 @@ test("용어집을 읽고, 주소로 작품을 찾는다", () => {
   assert.equal(placeOf("https://a.com/title/chapter-1/?p=2"), "https://a.com/title/");
   const works = [{ id: "a", name: "A" }, { id: "b", name: "B" }], places = { "https://a.com/title/": "a", "https://a.com/": "b", "https://a.com/off/": "" };
   assert.deepEqual(["https://a.com/title/chapter-9", "https://a.com/x", "https://a.com/off/1", "https://c.com/"].map((url) => workFor(url, { works, places })?.id ?? null), ["a", "b", null, null]);
+});
+
+test("추천 번역 모델 라인업을 상단 순서대로 고르고, 비공식 DeepSeek 무검열 버전을 구분한다", () => {
+  const catalog = [
+    { id: "other/random-chat", name: "Random Chat", group: "other" },
+    { id: "google/gemma-4-27b-it", name: "Gemma 4 27B", group: "google" },
+    { id: "google/gemini-3-flash-preview", name: "Gemini 3 Flash Preview", group: "google" },
+    { id: "x-ai/grok-4.1-fast", name: "Grok 4.1 Fast", group: "x-ai" },
+    { id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", group: "anthropic" },
+    { id: "openai/gpt-6-luna", name: "GPT-6 Luna", group: "openai" },
+    { id: "arnict/deepseek-v4.1-flash-1214-uncensored", name: "DeepSeek V4.1 Flash 1214 Uncensored (FP8)", group: "arnict" },
+    { id: "dealignai/deepseek-v4.1-flash-1214-uncensored", name: "DeepSeek V4.1 Flash 1214 Uncensored", group: "dealignai" },
+    { id: "deepseek/deepseek-v4.1-flash-1214-uncensored", name: "DeepSeek V4.1 Flash 1214 Uncensored", group: "deepseek" },
+    { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", group: "deepseek" },
+  ];
+  const rec = pickRecommendedModels(catalog);
+  assert.equal(rec[0].id, "deepseek/deepseek-v4.1-flash");
+  assert.deepEqual(rec.slice(1, 4).map((m) => formatModelLabel(m, catalog)), [
+    "[arnict] DeepSeek V4.1 Flash 1214 Uncensored (FP8)",
+    "[dealignai] DeepSeek V4.1 Flash 1214 Uncensored",
+    "[deepseek] DeepSeek V4.1 Flash 1214 Uncensored",
+  ]);
+  assert.deepEqual(rec.slice(4).map((m) => m.id), [
+    "openai/gpt-6-luna",
+    "anthropic/claude-haiku-5.5",
+    "x-ai/grok-4.1-fast",
+    "google/gemini-3-flash-preview",
+    "google/gemma-4-27b-it",
+  ]);
 });
