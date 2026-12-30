@@ -54,10 +54,17 @@ export function normalize(saved = {}) {
   return settings;
 }
 
-/** 미리 처리할 쪽 수, 동시에 처리할 쪽 수, 지운 조각을 메모리에 남겨 둘 앞뒤 쪽 수. */
+/** 미리 처리할 쪽 수, 동시에 처리할 쪽 수, 지운 조각을 메모리에 남겨 둘 앞뒤 쪽 수, 네이티브 코어 수. */
 export function pace(settings, device) {
   const light = settings.light === "on" || (settings.light === "auto" && (device.phone || device.memoryGB <= 8));
-  return light ? { light, ahead: 1, parallel: 1, keep: 2 } : { light, ahead: 2, parallel: 3, keep: 12 };
+  if (device.phone) {
+    return light
+      ? { light: true, ahead: 1, parallel: 1, keep: 2, cores: 1 }
+      : { light: false, ahead: 1, parallel: 2, keep: 4, cores: 1 };
+  }
+  return light
+    ? { light: true, ahead: 1, parallel: 1, keep: 2, cores: 1 }
+    : { light: false, ahead: 2, parallel: 3, keep: 12, cores: 2 };
 }
 
 /** 저장된 설정을 읽는다. 연결한 업체를 먼저 올려야 그 업체를 고른 설정이 남는다. */

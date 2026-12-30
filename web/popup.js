@@ -134,8 +134,8 @@ function render() {
   $("resize").value = listed ? settings.resize : "custom";
   $("customRow").hidden = listed;
   if (!listed) $("custom").value = settings.resize;
-  ask({ type: "light" }).then(({ light, ahead, parallel }) => {
-    $("pace").textContent = `${light ? "경량" : "일반"}: 동시에 ${parallel}쪽, 미리 ${ahead}쪽을 처리합니다.`;
+  ask({ type: "light" }).then(({ light, ahead, parallel, cores }) => {
+    $("pace").textContent = `${light ? "경량" : "일반"}: 코어 ${cores ?? 1}개, 동시에 ${parallel}쪽, 미리 ${ahead}쪽을 처리합니다.`;
   }, () => {});
 }
 

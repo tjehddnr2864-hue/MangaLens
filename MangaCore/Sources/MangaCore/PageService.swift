@@ -4,30 +4,39 @@ import Foundation
 import VisionKit
 
 /// 확장의 요청(JSON)을 받아 쪽을 읽거나 지운다.
-/// 경량 모드(light == true)에서는 코어 1개만 쓰고, 일반 모드(light == false)에서는 독립 코어 2개로 병렬 처리한다.
+/// iOS는 메모리 한도 보호를 위해 항상 코어 1개만 쓰며, macOS는 경량 모드 OFF 시 코어 2개로 병렬 처리한다.
 public enum PageService {
     nonisolated(unsafe) public static var modelPath = Bundle.main.path(forResource: "detector-v4-s_int8", ofType: "onnx")
     /// 메모리가 적은 기기인지. 첫 요청 전에만 바꿀 수 있다.
     #if os(iOS)
     nonisolated(unsafe) public static var smallDevice = true
+    private static let maxCores = 1
     #else
     nonisolated(unsafe) public static var smallDevice = ProcessInfo.processInfo.physicalMemory <= 8 << 30
+    private static let maxCores = 2
     #endif
 
     private static let poolLock = NSLock()
     nonisolated(unsafe) private static var readers: [Int: PageReader] = [:]
 
-    /// light == true면 0번 코어 1개만 사용, light == false면 key 해시로 0/1번 코어를 나눠 2코어 병렬 처리한다.
+    /// iOS는 항상 0번 코어 1개 + 저메모리 모드로 동작한다.
+    /// macOS는 light == true면 1코어, light == false면 key 해시로 0/1번 코어를 나눠 2코어 병렬 처리한다.
     /// 같은 쪽의 read와 erase는 같은 key를 받으므로 항상 같은 코어의 검출 캐시를 공유한다.
     private static func reader(forKey key: Int, light: Bool) throws -> PageReader {
-        let slot = light ? 0 : abs(key) % 2
+        let slot = (!light && maxCores > 1) ? abs(key) % maxCores : 0
         if let existing = poolLock.withLock({ readers[slot] }) {
             return existing
         }
         guard let modelPath else { throw MangaError("검출 모델 파일이 없습니다.") }
+        #if os(iOS)
+        let threads = 2
+        let lowMemory = true
+        #else
         let cpu = ProcessInfo.processInfo.activeProcessorCount
         let threads = light ? (smallDevice ? 2 : 4) : max(2, min(4, cpu / 2))
-        let created = PageReader(detector: try TextDetector(modelPath: modelPath, threads: threads, lowMemory: smallDevice && light))
+        let lowMemory = smallDevice && light
+        #endif
+        let created = PageReader(detector: try TextDetector(modelPath: modelPath, threads: threads, lowMemory: lowMemory))
         return poolLock.withLock {
             if let existing = readers[slot] { return existing }
             readers[slot] = created
@@ -100,7 +109,12 @@ public enum PageService {
 
     private static func image(_ message: [String: Any]) throws -> CGImage {
         guard let text = message["image"] as? String, let data = Data(base64Encoded: text) else { throw MangaError("이미지가 없습니다.") }
-        return try Raster.load(data, maxPixels: isLight(message) ? 6_000_000 : nil)
+        #if os(iOS)
+        let limit: Int? = isLight(message) ? 6_000_000 : 10_000_000
+        #else
+        let limit: Int? = isLight(message) ? 6_000_000 : nil
+        #endif
+        return try Raster.load(data, maxPixels: limit)
     }
 
     private static func json(_ value: some Encodable) throws -> [String: Any] {

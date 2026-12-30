@@ -98,11 +98,14 @@ test("원문 언어 설정이 OCR과 두 지시문에 모두 적용된다", asyn
   assert.notEqual(translationSystem("auto"), translationSystem("ja"));
 });
 
-test("모르는 설정값은 기본값으로 되돌리고, 8GB 이하면 경량으로 돈다", () => {
+test("모르는 설정값은 기본값으로 되돌리고, Mac과 iOS에서 경량 모드가 다르게 동작한다", () => {
   assert.deepEqual(normalize({ language: "xx", resize: "0%", provider: "없음", autoSites: 3 }), DEFAULTS);
   assert.equal(normalize({ resize: "60%" }).resize, "60%");
-  assert.deepEqual(pace(DEFAULTS, { memoryGB: 8, phone: false }), { light: true, ahead: 1, parallel: 1, keep: 2 });
-  assert.equal(pace(DEFAULTS, { memoryGB: 16, phone: false }).ahead, 2);
+  assert.deepEqual(pace(DEFAULTS, { memoryGB: 8, phone: false }), { light: true, ahead: 1, parallel: 1, keep: 2, cores: 1 });
+  assert.deepEqual(pace(DEFAULTS, { memoryGB: 16, phone: false }), { light: false, ahead: 2, parallel: 3, keep: 12, cores: 2 });
+  assert.deepEqual(pace({ ...DEFAULTS, light: "on" }, { memoryGB: 16, phone: false }), { light: true, ahead: 1, parallel: 1, keep: 2, cores: 1 });
+  assert.deepEqual(pace(DEFAULTS, { memoryGB: 8, phone: true }), { light: true, ahead: 1, parallel: 1, keep: 2, cores: 1 });
+  assert.deepEqual(pace({ ...DEFAULTS, light: "off" }, { memoryGB: 8, phone: true }), { light: false, ahead: 1, parallel: 2, keep: 4, cores: 1 });
 });
 
 test("object-fit 여백을 빼고 그림 자리를 구한다", () => {
