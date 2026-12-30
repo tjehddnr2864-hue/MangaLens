@@ -87,3 +87,16 @@ private func shade(_ image: CGImage, _ erasure: Erasure, at points: [(Int, Int)]
     let values = try shade(image, result, at: [(200, 163), (200, 203), (200, 243)])
     #expect(values.allSatisfy { $0 > 220 }) // 배경선과 겹친 글자도 모두 지워진다.
 }
+
+@Test func textBoxExtendingOutsideBubbleBoxDoesNotCrash() throws {
+    let image = try scene(bubble: true) { glyphs($0, 0) }
+    // textBox가 bubbleBox보다 바깥으로 크게 삐져나온 비정상 검출 결과에서도 인덱스 범위 초과로 종료되지 않아야 한다.
+    let overhanging = Region(
+        id: "r01", order: 1, kind: .speech, detectorClass: .textBubble, score: 0.9,
+        textBox: Box(0.10, 0.05, 0.90, 0.95),
+        bubbleBox: Box(0.30, 0.25, 0.70, 0.75),
+        reading: .confirmed, source: "テスト", documentsText: "テスト", analyzerText: "テスト", weak: false, needsVision: false
+    )
+    let result = try Eraser(image).erase(overhanging, others: [])
+    #expect(result.patch != nil)
+}

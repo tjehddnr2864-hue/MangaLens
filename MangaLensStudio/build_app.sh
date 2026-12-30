@@ -20,7 +20,9 @@ cp "$ROOT/vendor/onnxruntime/lib/libonnxruntime.1.32.0.dylib" "$APP/Contents/Fra
 install_name_tool -id "@rpath/libonnxruntime.1.dylib" "$APP/Contents/Frameworks/libonnxruntime.1.dylib"
 install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/MangaLensStudio" 2>/dev/null || true
 
-cat > "$APP/Contents/Info.plist" <<'PLIST'
+APP_VERSION="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).version' "$ROOT/web/manifest.json" 2>/dev/null || echo "0.8.4")"
+
+cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -40,7 +42,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.8.4</string>
+    <string>${APP_VERSION}</string>
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSMinimumSystemVersion</key>

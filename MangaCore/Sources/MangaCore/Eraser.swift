@@ -84,8 +84,7 @@ public final class Eraser {
         }
 
         // 반투명 말풍선 안에 스크린톤이나 배경 선이 비쳐 flood-fill이 끊긴 경우, 글자 상자 안의 진한 잉크를 추가로 지운다.
-        if mode >= 140 {
-            let search = text.expanded(by: 6, width, height)
+        if mode >= 140, let search = text.expanded(by: 6, width, height).intersected(with: area) {
             let tight = text.expanded(by: 2, width, height)
             let missed = components(in: search) { x, y in
                 !mask[x, y] && Int(self.luma[y * self.width + x]) < 95
@@ -494,6 +493,13 @@ struct Window {
         Window(x: max(0, x - n), y: max(0, y - n), x1: min(width, x + w + n), y1: min(height, y + h + n))
     }
 
+    func intersected(with other: Window) -> Window? {
+        let nx0 = max(x, other.x), ny0 = max(y, other.y)
+        let nx1 = min(x + w, other.x + other.w), ny1 = min(y + h, other.y + other.h)
+        guard nx1 > nx0, ny1 > ny0 else { return nil }
+        return Window(x: nx0, y: ny0, x1: nx1, y1: ny1)
+    }
+
     func contains(_ px: Int, _ py: Int) -> Bool { px >= x && py >= y && px < x + w && py < y + h }
     func each(_ body: (Int, Int) -> Void) { for py in y..<(y + h) { for px in x..<(x + w) { body(px, py) } } }
 }
@@ -508,9 +514,13 @@ struct Mask {
         bits = [Bool](repeating: false, count: window.w * window.h)
     }
 
-    subscript(x: Int, y: Int) -> Bool { bits[(y - window.y) * window.w + x - window.x] }
+    subscript(x: Int, y: Int) -> Bool {
+        guard window.contains(x, y) else { return false }
+        return bits[(y - window.y) * window.w + x - window.x]
+    }
 
     @discardableResult mutating func insert(_ x: Int, _ y: Int) -> Bool {
+        guard window.contains(x, y) else { return false }
         let i = (y - window.y) * window.w + x - window.x
         if bits[i] { return false }
         bits[i] = true

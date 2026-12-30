@@ -455,7 +455,7 @@ public final class TranslationEngine: ObservableObject {
 
         try? FileManager.default.copyItem(at: srcURL, to: origDest)
 
-        let cgImage = try Raster.load(srcURL)
+        let cgImage = try autoreleasepool { try Raster.load(srcURL) }
         var hasher = Hasher()
         hasher.combine(srcURL.path)
         hasher.combine(pageIdx)
@@ -466,7 +466,7 @@ public final class TranslationEngine: ObservableObject {
         let readResult = try await pageReader.read(cgImage, keepWeak: true, language: ocrLang, light: light, key: imageKey)
 
         async let erasedRegionsTask: [ErasedRegion] = Task.detached(priority: .userInitiated) {
-            try pageReader.erase(cgImage, light: light, key: imageKey)
+            try autoreleasepool { try pageReader.erase(cgImage, light: light, key: imageKey) }
         }.value
 
         var totalIn = 0
@@ -553,8 +553,10 @@ public final class TranslationEngine: ObservableObject {
             try? encodedLayer.write(to: layerDest, options: .atomic)
         }
 
-        let finalImage = try PageComposer.compose(original: cgImage, items: bubbles)
-        try PageComposer.saveImage(finalImage, to: transDest)
+        try autoreleasepool {
+            let finalImage = try PageComposer.compose(original: cgImage, items: bubbles)
+            try PageComposer.saveImage(finalImage, to: transDest)
+        }
 
         let record = PageRecord(
             index: pageIdx,

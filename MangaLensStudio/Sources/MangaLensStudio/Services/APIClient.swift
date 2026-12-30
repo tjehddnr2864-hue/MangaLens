@@ -353,6 +353,15 @@ public final class APIClient: @unchecked Sendable {
         }
     }
 
+    private static let notChatRegex = try! NSRegularExpression(
+        pattern: #"image|audio|tts|embed|live|robotics|computer-use|transcri|realtime|veo|imagen|lyria|aqa"#,
+        options: .caseInsensitive
+    )
+    private static let nonChatTypeRegex = try! NSRegularExpression(
+        pattern: #"embed|image|audio|video|speech|rerank|moderation|transcri"#,
+        options: .caseInsensitive
+    )
+
     public static func parseCatalog(data: Data) -> [CatalogModel] {
         guard let root = try? JSONSerialization.jsonObject(with: data) else { return [] }
         let rows: [Any]
@@ -367,15 +376,15 @@ public final class APIClient: @unchecked Sendable {
             rows = []
         }
 
-        let notChat = try! NSRegularExpression(pattern: #"image|audio|tts|embed|live|robotics|computer-use|transcri|realtime|veo|imagen|lyria|aqa"#, options: .caseInsensitive)
         var byID: [String: CatalogModel] = [:]
 
         for row in rows {
             let dict = row as? [String: Any]
             let rawID = (row as? String) ?? (dict?["id"] as? String) ?? (dict?["name"] as? String) ?? (dict?["model"] as? String) ?? ""
             let id = rawID.replacingOccurrences(of: #"^models/"#, with: "", options: .regularExpression)
-            guard !id.isEmpty, notChat.firstMatch(in: id, range: NSRange(id.startIndex..., in: id)) == nil else { continue }
-            if let type = dict?["type"] as? String, type.range(of: #"embed|image|audio|video|speech|rerank|moderation|transcri"#, options: [.regularExpression, .caseInsensitive]) != nil {
+            guard !id.isEmpty, notChatRegex.firstMatch(in: id, range: NSRange(id.startIndex..., in: id)) == nil else { continue }
+            if let type = dict?["type"] as? String,
+               nonChatTypeRegex.firstMatch(in: type, range: NSRange(type.startIndex..., in: type)) != nil {
                 continue
             }
             let arch = dict?["architecture"] as? [String: Any]
