@@ -68,4 +68,15 @@ cp -R "$ROOT/build/MangaLensStudio.app" "$DIST/.staging_studio/"
 ditto -c -k --sequesterRsrc "$DIST/.staging_studio" "$DIST/MangaLensStudio-macOS.zip"
 rm -rf "$DIST/.staging_studio"
 
-ls -lh "$DIST"/MangaLens-*.zip "$DIST"/MangaLens-iOS-Unsigned.ipa "$DIST"/MangaLensStudio-macOS.zip
+if [ -d "$ROOT/../MangaLensInstaller" ]; then
+  echo "==> [5/5] Building & archiving MangaLensInstaller.app"
+  (cd "$ROOT/../MangaLensInstaller" && swift test && bash build_app.sh)
+  rm -rf "$DIST/MangaLensInstaller-macOS.zip" "$DIST/.staging_installer"
+  mkdir -p "$DIST/.staging_installer"
+  cp -R "$ROOT/../MangaLensInstaller/build/MangaLensInstaller.app" "$DIST/.staging_installer/"
+  [ -f "$DIST/INSTALL_GUIDE.txt" ] && cp "$DIST/INSTALL_GUIDE.txt" "$DIST/.staging_installer/INSTALL_GUIDE.txt"
+  ditto -c -k --sequesterRsrc "$DIST/.staging_installer" "$DIST/MangaLensInstaller-macOS.zip"
+  rm -rf "$DIST/.staging_installer"
+fi
+
+ls -lh "$DIST"/MangaLens-*.zip "$DIST"/MangaLens-iOS-Unsigned.ipa "$DIST"/MangaLensStudio-macOS.zip $( [ -f "$DIST/MangaLensInstaller-macOS.zip" ] && echo "$DIST/MangaLensInstaller-macOS.zip" )

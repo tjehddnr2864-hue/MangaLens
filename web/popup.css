@@ -1,38 +1,294 @@
-:root { color-scheme: light dark; font: 13px/1.45 -apple-system, sans-serif; --line: color-mix(in srgb, currentColor 18%, transparent); }
-* { box-sizing: border-box; }
-body { width: 340px; margin: 0; padding: 14px 16px; }
-@media (max-width: 500px) and (pointer: coarse) {
-  :root { font-size: 16px; }
-  body { width: auto; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); }
-  summary, .check { min-height: 32px; align-items: center; }
-  button, select, input:not([type="checkbox"]) { min-height: 40px; }
-  input, select, textarea { font-size: 16px !important; } /* 더 작으면 iPhone이 화면을 확대한다. */
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill-hover: rgba(118, 118, 128, 0.2);
+  --line: rgba(60, 60, 67, 0.14);
+  --text: #1c1c1e;
+  --secondary: rgba(60, 60, 67, 0.64);
+  --accent: #007aff;
+  --accent-hover: #0066d6;
+  --green: #34c759;
+  --field-bg: #ffffff;
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1e;
+    --surface: #2c2c2e;
+    --fill: rgba(118, 118, 128, 0.26);
+    --fill-hover: rgba(118, 118, 128, 0.36);
+    --line: rgba(84, 84, 88, 0.5);
+    --text: #f5f5f7;
+    --secondary: rgba(235, 235, 245, 0.64);
+    --accent: #0a84ff;
+    --accent-hover: #409cff;
+    --green: #30d158;
+    --field-bg: #1c1c1e;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 356px;
+  margin: 0;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 [hidden] { display: none !important; }
-section, details { padding: 10px 0; border-bottom: 1px solid var(--line); }
-section:first-of-type { padding-top: 0; }
-details:last-of-type { border-bottom: 0; padding-bottom: 0; }
-summary { cursor: default; font-weight: 600; }
-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
-label.check { justify-content: flex-start; gap: 6px; }
-select, input:not([type="checkbox"]) { font: inherit; width: 190px; flex: none; }
-button { font: inherit; padding: 5px 12px; }
-.primary { width: 100%; padding: 8px; font-weight: 600; }
-.row { display: flex; gap: 8px; margin: 8px 0; }
+
+/* Apple HIG Inset Grouped Cards */
+section, details {
+  background: var(--surface);
+  border: 0.5px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.8px solid var(--secondary);
+  border-bottom: 1.8px solid var(--secondary);
+  transform: rotate(-45deg);
+  transition: transform 0.18s ease;
+  margin-right: 2px;
+}
+details[open] > summary {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 0.5px solid var(--line);
+}
+details[open] > summary::after {
+  transform: rotate(45deg);
+}
+
+/* Form Rows */
+label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+section > label:first-child,
+details > label:first-of-type { margin-top: 2px; }
+section > label:last-child,
+details > label:last-child { margin-bottom: 2px; }
+
+/* Apple-style Toggle Switch */
+label.check {
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  margin: 10px 0 2px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--line);
+  cursor: pointer;
+}
+label.check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--fill-hover);
+  position: relative;
+  flex: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+label.check input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+  transition: transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+label.check input[type="checkbox"]:checked {
+  background: var(--green);
+}
+label.check input[type="checkbox"]:checked::after {
+  transform: translateX(16px);
+}
+
+/* Inputs & Selects */
+select,
+input:not([type="checkbox"]),
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--field-bg);
+  border: 0.5px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 8px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+select:focus,
+input:not([type="checkbox"]):focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+select, input:not([type="checkbox"]) {
+  width: 192px;
+  flex: none;
+  min-height: 28px;
+}
+select:disabled { opacity: 0.5; }
+input[type="search"] {
+  width: 100%;
+  margin: 0 0 6px;
+  background: var(--fill);
+  border-color: transparent;
+}
+label:has(> input[type="number"]) input {
+  width: 104px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 8px 10px;
+}
+textarea#customCode {
+  font: 11px/1.45 ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+/* Buttons */
+button {
+  font: inherit;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--fill);
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease, transform 0.08s ease;
+}
+button:hover:not(:disabled) { background: var(--fill-hover); }
+button:active:not(:disabled) { transform: scale(0.985); }
+button:disabled { opacity: 0.45; cursor: default; }
+
+.primary {
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: #ffffff;
+  background: var(--accent);
+}
+.primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+.row { display: flex; gap: 8px; margin: 8px 0 0; }
 .row button { flex: 1; }
+button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+/* Typography & Status */
 p { margin: 6px 0; overflow-wrap: anywhere; }
 p:empty { display: none; }
-input[type="search"] { width: 100%; }
-label:has(> input[type="number"]) input { width: 100px; }
-textarea { font: inherit; width: 100%; resize: vertical; }
-.balance { display: flex; align-items: center; gap: 8px; }
+#status {
+  font-size: 12.5px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.hint {
+  color: var(--secondary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.balance {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
 .balance button:last-child { margin-left: auto; }
 .balance strong + button:last-child { margin-left: 0; }
 .balance strong { margin-left: auto; font-variant-numeric: tabular-nums; }
-.hint { opacity: .7; font-size: 12px; }
-textarea#customCode { font: 11px/1.4 ui-monospace, monospace; }
-.connected { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
-.connected span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.connected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--fill);
+}
+.connected span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.connected button {
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #ff3b30;
+  background: color-mix(in srgb, #ff3b30 12%, transparent);
+}
+.connected button:hover {
+  background: color-mix(in srgb, #ff3b30 22%, transparent);
+}
+
 form { display: flex; align-items: center; gap: 6px; }
 form label { flex: 1; }
 form input:not([type="checkbox"]) { width: 100%; flex: 1; min-width: 60px; }
+
+/* iPhone / iPad Safari Touch Ergonomics (Apple HIG 44pt targets) */
+@media (max-width: 500px) and (pointer: coarse) {
+  :root { font-size: 15px; }
+  body {
+    width: auto;
+    padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+  section, details {
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  summary { font-size: 15px; min-height: 28px; }
+  button, select, input:not([type="checkbox"]) { min-height: 44px; border-radius: 10px; }
+  .primary { min-height: 46px; font-size: 16px; border-radius: 12px; }
+  input, select, textarea { font-size: 16px !important; } /* iOS 자동 확대 방지 */
+  label.check input[type="checkbox"] { width: 46px; height: 28px; }
+  label.check input[type="checkbox"]::after { width: 24px; height: 24px; }
+  label.check input[type="checkbox"]:checked::after { transform: translateX(18px); }
+}

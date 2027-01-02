@@ -94,6 +94,7 @@ struct LibraryGridView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
+            .background(.bar)
 
             Divider()
 
@@ -119,12 +120,14 @@ struct LibraryGridView: View {
                 Image(nsImage: nsImg)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
-                    .frame(width: 52, height: 72)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .frame(width: 54, height: 76)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
+                    .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
             } else {
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.secondary.opacity(0.15))
-                    .frame(width: 52, height: 72)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color.secondary.opacity(0.12))
+                    .frame(width: 54, height: 76)
             }
 
             VStack(alignment: .leading, spacing: 4) {

@@ -27,15 +27,12 @@ struct SettingsView: View {
             glossaryTab
                 .tabItem { Label("용어집", systemImage: "character.book.closed") }
         }
-        .padding(16)
+        .frame(minWidth: 560, minHeight: 460)
     }
 
     private var apiConnectionTab: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("연결된 API (\(store.providers.count))")
-                    .font(.headline)
-
+        Form {
+            Section("연결된 API (\(store.providers.count))") {
                 if store.providers.isEmpty {
                     Text("연결된 API가 없습니다. 아래에 요청 코드와 API 키를 붙여 넣어 연결하세요.")
                         .font(.caption)
@@ -44,7 +41,7 @@ struct SettingsView: View {
                     ForEach(store.providers) { provider in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(provider.name).font(.callout.bold())
+                                Text(provider.name).font(.callout.weight(.semibold))
                                 Text("\(provider.route.displayName) · 기본 모델: \(provider.model) · 불러온 모델 \(store.catalogs[provider.id]?.count ?? 0)개")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -57,23 +54,16 @@ struct SettingsView: View {
                             }
                             .controlSize(.small)
                         }
-                        .padding(8)
-                        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                     }
                 }
+            }
 
-                Divider()
-
-                Text("새 API 연결 (cURL / Python / JavaScript)")
-                    .font(.headline)
-                Text("OpenAI, Claude, Gemini 호환 업체의 요청 코드를 그대로 붙여 넣으세요. 코드는 실행하지 않고 주소와 형식만 읽습니다.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
+            Section {
                 TextEditor(text: $codeInput)
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.system(size: 11.5, design: .monospaced))
                     .frame(height: 110)
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.3)))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
                     .onChange(of: codeInput) { _, newValue in
                         updateParsedPreview(newValue)
                     }
@@ -99,8 +89,15 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+            } header: {
+                Text("새 API 연결 (cURL · Python · JavaScript)")
+            } footer: {
+                Text("OpenAI, Claude, Gemini 호환 업체의 요청 코드를 그대로 붙여 넣으세요. 코드는 실행하지 않고 주소와 형식만 읽습니다.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
+        .formStyle(.grouped)
     }
 
     private var optionsTab: some View {
@@ -238,56 +235,61 @@ struct SettingsView: View {
     }
 
     private var glossaryTab: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("작품별 용어집 프리셋")
-                .font(.headline)
-            Text("작품마다 캐릭터 이름과 말투 규칙을 저장해 두면 메인 화면 상단에서 바로 바꿔 쓸 수 있습니다.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            HStack {
-                TextField("작품 이름", text: $newGlossaryName)
-                    .textFieldStyle(.roundedBorder)
-                Button("추가") {
-                    let name = newGlossaryName.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let text = newGlossaryText.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !name.isEmpty else { return }
-                    let preset = GlossaryPreset(name: name, text: text)
-                    store.upsertGlossary(preset)
-                    store.settings.activeGlossaryID = preset.id
-                    store.save()
-                    newGlossaryName = ""
-                    newGlossaryText = ""
+        Form {
+            Section {
+                HStack {
+                    TextField("작품 이름", text: $newGlossaryName)
+                        .textFieldStyle(.roundedBorder)
+                    Button("추가") {
+                        let name = newGlossaryName.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let text = newGlossaryText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !name.isEmpty else { return }
+                        let preset = GlossaryPreset(name: name, text: text)
+                        store.upsertGlossary(preset)
+                        store.settings.activeGlossaryID = preset.id
+                        store.save()
+                        newGlossaryName = ""
+                        newGlossaryText = ""
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(newGlossaryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(newGlossaryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            TextEditor(text: $newGlossaryText)
-                .font(.caption)
-                .frame(height: 75)
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.3)))
-
-            if store.glossaries.isEmpty {
-                Text("저장된 용어집이 없습니다.")
+                TextEditor(text: $newGlossaryText)
+                    .font(.caption)
+                    .frame(height: 75)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
+            } header: {
+                Text("새 용어집 프리셋 추가")
+            } footer: {
+                Text("작품마다 캐릭터 이름과 말투 규칙을 저장해 두면 메인 화면 상단에서 바로 바꿔 쓸 수 있습니다.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-            } else {
-                List(store.glossaries) { preset in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(preset.name).font(.callout.bold())
-                            Text(preset.text).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+
+            Section("저장된 용어집 (\(store.glossaries.count))") {
+                if store.glossaries.isEmpty {
+                    Text("저장된 용어집이 없습니다.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(store.glossaries) { preset in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(preset.name).font(.callout.weight(.semibold))
+                                Text(preset.text).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                            Spacer()
+                            Button("삭제", role: .destructive) {
+                                store.removeGlossary(id: preset.id)
+                            }
+                            .controlSize(.small)
                         }
-                        Spacer()
-                        Button("삭제", role: .destructive) {
-                            store.removeGlossary(id: preset.id)
-                        }
-                        .controlSize(.small)
                     }
                 }
-                .listStyle(.inset)
             }
         }
+        .formStyle(.grouped)
     }
 
     private func updateParsedPreview(_ code: String) {

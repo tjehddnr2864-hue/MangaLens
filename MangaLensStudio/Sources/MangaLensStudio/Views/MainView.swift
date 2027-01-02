@@ -31,10 +31,11 @@ struct FolderChip: View {
     var body: some View {
         Button(action: action) {
             Text(label)
-                .font(.caption)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(active ? Color.accentColor : Color.secondary.opacity(0.14), in: Capsule())
+                .font(.caption.weight(active ? .semibold : .regular))
+                .padding(.horizontal, 11)
+                .padding(.vertical, 5)
+                .background(active ? Color.accentColor : Color.primary.opacity(0.06), in: Capsule())
+                .overlay(Capsule().strokeBorder(active ? Color.clear : Color.primary.opacity(0.08), lineWidth: 0.5))
                 .foregroundStyle(active ? Color.white : Color.primary)
         }
         .buttonStyle(.plain)
@@ -48,13 +49,25 @@ struct MainView: View {
 
     @State private var selection: SidebarSection = .translate
 
+    private func badgeCount(for section: SidebarSection) -> Int {
+        switch section {
+        case .translate: engine.jobs.filter { $0.status == .running || $0.status == .queued }.count
+        case .library: store.works.count
+        case .favorites: store.works.filter(\.isFavorite).count
+        case .bookmarks: store.works.reduce(0) { $0 + $1.bookmarks.count }
+        }
+    }
+
     var body: some View {
         NavigationSplitView {
             List(SidebarSection.allCases, selection: $selection) { section in
                 Label(section.rawValue, systemImage: section.icon)
+                    .symbolRenderingMode(.hierarchical)
+                    .badge(badgeCount(for: section))
                     .tag(section)
             }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 195)
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 205)
         } detail: {
             VStack(spacing: 0) {
                 topControlBar
@@ -188,15 +201,16 @@ struct MainView: View {
             Spacer()
 
             HStack(spacing: 8) {
-                Text("워커 \(store.settings.effectiveWorkerCores)코어")
-                    .font(.caption2)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Color.secondary.opacity(0.14), in: Capsule())
+                Label("\(store.settings.effectiveWorkerCores)코어", systemImage: "cpu")
+                    .font(.caption2.weight(.medium))
+                    .monospacedDigit()
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color.primary.opacity(0.06), in: Capsule())
                     .foregroundStyle(.secondary)
                 if store.dailySpend.usd > 0 || store.dailySpend.unknownCalls > 0 {
                     Text(store.dailySpend.usd > 0 ? String(format: "오늘 $%.4f", store.dailySpend.usd) : "오늘 \(store.dailySpend.unknownCalls)호출")
-                        .font(.caption2)
+                        .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
             }
@@ -210,7 +224,7 @@ struct MainView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(.bar)
+        .background(.ultraThinMaterial)
     }
 
     private func availableModels(for providerID: String) -> [CatalogModel] {

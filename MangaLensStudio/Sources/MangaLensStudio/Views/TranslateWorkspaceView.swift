@@ -13,23 +13,31 @@ struct TranslateWorkspaceView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(spacing: 10) {
                 Image(systemName: "arrow.down.doc.fill")
-                    .font(.system(size: 32))
+                    .font(.system(size: 34))
+                    .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(isDropTargeted ? Color.accentColor : Color.secondary)
-                Text("이미지(PNG/JPG/WEBP) 또는 ZIP 파일을 여기로 드래그하세요")
+                Text("이미지(PNG · JPG · WEBP) 또는 ZIP 파일을 여기로 드래그하세요")
                     .font(.headline)
                 Text("여러 ZIP 파일을 올리면 각 ZIP별로 번역 후 <원본이름>_\(store.settings.targetLanguage.code).zip 으로 자동 재압축됩니다.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Button("이미지 / ZIP 파일 선택…") { pickFiles() }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.regular)
+                    .padding(.top, 2)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 24)
+            .padding(.vertical, 28)
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [6]))
-                    .foregroundStyle(isDropTargeted ? Color.accentColor : Color.secondary.opacity(0.4))
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(isDropTargeted ? Color.accentColor.opacity(0.08) : Color(nsColor: .controlBackgroundColor))
             )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(style: StrokeStyle(lineWidth: isDropTargeted ? 2 : 1.2, dash: [6]))
+                    .foregroundStyle(isDropTargeted ? Color.accentColor : Color.secondary.opacity(0.32))
+            )
+            .animation(.easeInOut(duration: 0.15), value: isDropTargeted)
             .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                 handleDrop(providers)
             }
@@ -85,26 +93,26 @@ struct TranslateWorkspaceView: View {
 
             HStack(spacing: 12) {
                 Text("\(job.completedPages) / \(job.totalPages)쪽")
-                    .font(.caption)
+                    .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                 if let elapsed = job.elapsedSeconds {
                     Text(String(format: "%.1f초", elapsed))
-                        .font(.caption)
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
                 if let eta = job.etaSeconds {
                     Text(String(format: "남은 약 %.0f초", eta))
-                        .font(.caption)
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(.blue)
                 }
                 if job.inputTokens > 0 || job.outputTokens > 0 {
                     Text("토큰: 입력 \(job.inputTokens) / 출력 \(job.outputTokens)\(job.reasoningTokens > 0 ? " / 추론 \(job.reasoningTokens)" : "")")
-                        .font(.caption)
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
                 if job.estimatedUsd > 0 {
                     Text(String(format: "예상 $%.4f", job.estimatedUsd))
-                        .font(.caption)
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
